@@ -48,6 +48,8 @@ Ask in batches (use AskUserQuestion when available; put recommended defaults fir
 11. How many old image versions to keep on the VM (default 3)? Deploy script prunes the rest.
 12. Health checks: include them (container healthcheck + post-deploy check with rollback)? Default yes — but confirm the endpoint: Spring `/actuator/health` only if actuator is a dependency, otherwise ask what URL indicates healthy. If the user declines, deploy is fire-and-forget and rollback becomes manual — say so.
 
+**Always close the interview with an open question**: "Does this pipeline need anything special, or anything you want changed/added beyond the standard template?" (extra steps like SonarQube/lint/notifications, custom build flags, company conventions, unusual VM layout, …). Fold the answer into generation — the templates are a starting point, not a limit.
+
 ## Phase 3 — Read only the relevant references
 
 | Answer | Read |
@@ -85,7 +87,7 @@ Give the user a short numbered list of the manual steps left, typically:
 
 1. CI secrets/variables to create (name each one and where: GitHub Secrets / GitLab CI Variables, masked+protected).
 2. Generate a deploy SSH keypair; public key → VM `authorized_keys`, private key → CI secret. Pin the VM host key into `known_hosts` (never `StrictHostKeyChecking=no`).
-3. Registry pull credential on the VM (GHCR: PAT with `read:packages`; GitLab: deploy token) — used once for `docker login`.
+3. Registry pull credential: GHCR needs none — the deploy job logs the VM in with its ephemeral `GITHUB_TOKEN` every deploy. GitLab: deploy token (`read_registry`), one-time `docker login` on the VM.
 4. Create `.env` on the VM at the deploy path from `.env.example`.
 5. Run `setup-vm.sh` (if generated), point DNS at the VM, run certbot for TLS.
 6. Protect the deploy branch; for manual environments, add required reviewers.

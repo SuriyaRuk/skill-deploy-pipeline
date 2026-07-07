@@ -26,7 +26,7 @@ Nothing else. Spring, DB, and any internal port must NOT be in the allow list �
 certbot with the nginx plugin; auto-renew is installed by default (systemd timer) — verify with `certbot renew --dry-run`. Redirect 80 → 443 once the cert exists.
 
 ## Pipeline hygiene
-- Pin action versions (`actions/checkout@v4`) and base image tags (`temurin-17-jre`, not `latest`) — `latest` makes deploys non-reproducible and rollback meaningless.
+- Pin action versions to the latest stable major (`actions/checkout@v6` — verify what's current when generating) and base image tags (`temurin-17-jre`, not `latest`) — `latest` makes deploys non-reproducible and rollback meaningless.
 - Deploy only from protected branches; manual environments get required reviewers.
 - Self-hosted runner: see the hard rules in `deploy-runner.md` — fork PRs must never reach it.
 

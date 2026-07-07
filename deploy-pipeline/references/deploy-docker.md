@@ -6,7 +6,10 @@ Pipeline: `build` builds and pushes the image to the platform registry (GitHub �
 
 - Deploy path (from interview, default `/opt/<app>`): holds `docker-compose.yml`, `.env`, `deploy.sh`, `.last_good_sha`.
 - **Create the path if missing, never clobber if present**: the deploy step runs `mkdir -p <deploy-path>` before copying (so first deploy works on a fresh VM), and only ever copies the pipeline-owned files (`docker-compose.yml`, `deploy.sh`) — never `rm -rf` or overwrite anything else living there (`.env`, `dbdata/`, user files must survive every deploy).
-- One-time `docker login`: GHCR with a PAT scoped `read:packages`; GitLab with a deploy token scoped `read_registry`. Credentials persist in `~/.docker/config.json` — the pipeline should not re-send them every deploy.
+- Registry login for pulls:
+  - **GitHub/GHCR**: the deploy job pipes its own `GITHUB_TOKEN` into `docker login ghcr.io --password-stdin` over ssh on every deploy (job needs `packages: read`). No PAT ever lives on the VM; the token expires with the job. See `github-actions.md` for the exact step.
+  - **GitLab**: one-time `docker login` with a deploy token scoped `read_registry`; it persists in `~/.docker/config.json`.
+  - Self-hosted runner (either platform): the job runs on the VM, so login locally with the job's built-in token (`GITHUB_TOKEN` / `$CI_JOB_TOKEN`) — nothing stored.
 - compose references `image: <registry>/<repo>:${IMAGE_TAG}` and `env_file: .env`.
 
 ## deploy.sh contract (template: `assets/deploy.sh.template`)
