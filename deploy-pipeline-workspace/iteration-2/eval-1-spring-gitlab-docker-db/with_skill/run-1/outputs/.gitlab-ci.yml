@@ -1,0 +1,56 @@
+# CI/CD variables required (Settings > CI/CD > Variables) — see checklist.md for full list:
+#   SSH_PRIVATE_KEY  (masked, protected)  - private half of the deploy keypair
+#   SSH_KNOWN_HOSTS  (masked, protected)  - output of: ssh-keyscan -p 2222 203.0.113.10
+#   VM_HOST     = 203.0.113.10
+#   SSH_USER    = deploy
+#   SSH_PORT    = 2222
+#   DEPLOY_PATH = /opt/orderapi
+# CI_REGISTRY_IMAGE / CI_REGISTRY_USER / CI_REGISTRY_PASSWORD are GitLab predefined variables — nothing to add.
+
+stages: [test, build, deploy]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE
+
+test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - mvn -B test
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  needs: ["test"]
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$IMAGE:$CI_COMMIT_SHA" -t "$IMAGE:latest" .
+    - docker push "$IMAGE:$CI_COMMIT_SHA"
+    - docker push "$IMAGE:latest"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  needs: ["build"]
+  resource_group: production          # serialises deploys to this environment
+  environment:
+    name: production
+    # No domain/nginx configured (assumed) — reachable only via 127.0.0.1:8080 on the VM itself.
+    url: http://203.0.113.10:8080
+  before_script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts   # pinned host key — never StrictHostKeyChecking=no
+  script:
+    - scp -P "$SSH_PORT" docker-compose.yml deploy/deploy.sh "$SSH_USER@$VM_HOST:$DEPLOY_PATH/"
+    - ssh -p "$SSH_PORT" "$SSH_USER@$VM_HOST"
+        "cd $DEPLOY_PATH && IMAGE_TAG=$CI_COMMIT_SHA bash deploy.sh"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual                    # manual approve, per request

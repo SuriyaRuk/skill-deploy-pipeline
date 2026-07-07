@@ -1,0 +1,66 @@
+{
+ "run_id": "eval-1-spring-gitlab-docker-db-with_skill",
+ "expectations": [
+  {
+   "text": "Pipeline has test+build+deploy stages and deploy gate is manual",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: block match | .gitlab-ci.yml: block match"
+  },
+  {
+   "text": "Deploy job serialised with resource_group",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: block match"
+  },
+  {
+   "text": "SSH/SCP commands use custom port 2222",
+   "passed": true,
+   "evidence": "checklist.md: - VM: `203.0.113.10`, SSH user `deploy`, SSH port `2222`"
+  },
+  {
+   "text": "Multi-stage Dockerfile on Java/temurin 17",
+   "passed": true,
+   "evidence": "Dockerfile: block match | Dockerfile: block match"
+  },
+  {
+   "text": "App bound to 127.0.0.1:8080; postgres has healthcheck, no published port",
+   "passed": true,
+   "evidence": "docker-compose.yml: - \"127.0.0.1:8080:8080\"   # loopback bind — not re | docker-compose.yml: block match | no-db-port"
+  },
+  {
+   "text": "DB data uses bind mount ./dbdata (per user feedback)",
+   "passed": true,
+   "evidence": "docker-compose.yml: - ./dbdata:/var/lib/postgresql/data   # bind mount next to compose — easy to find/backup"
+  },
+  {
+   "text": "Deploy script rolls back to last good version on failed health check",
+   "passed": true,
+   "evidence": "deploy/deploy.sh: block match"
+  },
+  {
+   "text": "Retention keeps 3 versions",
+   "passed": true,
+   "evidence": "checklist.md: - Image retention: keep **3** versions on the VM, older ones pruned by `deploy.sh`"
+  },
+  {
+   "text": "application-prod.yml uses env-var placeholders",
+   "passed": true,
+   "evidence": "src/main/resources/application-prod.yml: block match"
+  },
+  {
+   "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+   "passed": true,
+   "evidence": "checklist.md: block match | clean"
+  },
+  {
+   "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed — please confirm'",
+   "passed": true,
+   "evidence": "checklist.md: block match | checklist.md: block match"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 11,
+  "failed": 0,
+  "total": 11
+ }
+}

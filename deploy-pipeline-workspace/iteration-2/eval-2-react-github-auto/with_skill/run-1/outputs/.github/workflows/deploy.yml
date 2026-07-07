@@ -1,0 +1,60 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]          # push to main -> auto deploy to prod, no approval gate
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false   # let a running deploy finish; queue the next
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  # No test stage: none was requested and no test script exists to run.
+
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # free GHCR push auth, no PAT needed here
+
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          build-args: |
+            VITE_API_URL=/api
+            # Same-origin path: baked in at build time, proxied by the VM's nginx to the
+            # backend on 127.0.0.1:8080. One build works for prod; no CORS needed.
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [build]
+    environment: production   # auto trigger per request: no required reviewers attached
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        run: |
+          scp -P ${{ vars.SSH_PORT }} docker-compose.yml deploy/deploy.sh \
+            ${{ vars.SSH_USER }}@${{ vars.VM_HOST }}:${{ vars.DEPLOY_PATH }}/
+          ssh -p ${{ vars.SSH_PORT }} ${{ vars.SSH_USER }}@${{ vars.VM_HOST }} \
+            "cd ${{ vars.DEPLOY_PATH }} && IMAGE_TAG=${{ github.sha }} bash deploy.sh"

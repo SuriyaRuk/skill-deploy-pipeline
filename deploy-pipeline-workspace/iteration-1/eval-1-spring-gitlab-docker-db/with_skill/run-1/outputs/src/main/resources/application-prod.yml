@@ -1,0 +1,47 @@
+# application-prod.yml
+# Copied from application-dev.yml (the project only had application.yml and
+# application-dev.yml) and adapted for production: every value that was
+# hardcoded for the dev database in application-dev.yml is replaced with an
+# env-var placeholder here. The real values are supplied at container runtime
+# from the VM's .env file (see .env.example) via docker-compose's `env_file: .env`
+# plus SPRING_PROFILES_ACTIVE=prod.
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; never let Hibernate auto-migrate in prod
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+# What changed vs. application-dev.yml:
+# - spring.datasource.url/username/password: were hardcoded to the local dev
+#   Postgres; now read from ${DB_URL}/${DB_USER}/${DB_PASSWORD} env vars.
+# - spring.jpa.hibernate.ddl-auto: dev commonly uses `update`; prod is pinned to
+#   `validate` so Flyway is the only thing that changes the schema.
+# - spring.jpa.show-sql: turned off in prod (was likely `true` in dev).
+# - management.endpoint.health.show-details: `never` in prod (dev may show `always`).
+#
+# If spring-boot-starter-actuator is not already a dependency in pom.xml, add it
+# so /actuator/health exists for the deploy script's health check.

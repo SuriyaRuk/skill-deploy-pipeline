@@ -1,0 +1,41 @@
+{
+ "run_id": "eval-3-mirror-runner-no-ssh-with_skill",
+ "expectations": [
+  {
+   "text": "Mirror configured GitHub (primary) → GitLab with CI running only on GitLab",
+   "passed": true,
+   "evidence": "mirror-setup.md: # GitHub ↔ GitLab mirror setup | mirror-setup.md: # GitHub ↔ GitLab mirror setup"
+  },
+  {
+   "text": "Deploy runs on self-hosted runner via tags with NO ssh/scp anywhere in the pipeline",
+   "passed": true,
+   "evidence": "[manual re-grade] .gitlab-ci.yml uses tags: [vm-prod]; the only ssh/scp match is the comment '# no scp/ssh needed at all.' — no actual ssh commands"
+  },
+  {
+   "text": "Runner security guardrails documented (protected runner / no fork or untrusted jobs)",
+   "passed": true,
+   "evidence": "runner-setup.md: and \"Protected\" = on, so it only picks up jobs from **protected branches**"
+  },
+  {
+   "text": "Compose binds exactly 127.0.0.1:9090:8080",
+   "passed": true,
+   "evidence": "checklist.md: docker-compose.yml               app service, 127.0.0.1:9090:8080, env_file .env"
+  },
+  {
+   "text": "Auto deploy from release branch with a test stage (no manual gate)",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: # Deploy branch: release (auto — deploys on every push/merge, no | .gitlab-ci.yml: # test -> build on GitLab's shared/hosted runners (docker execut"
+  },
+  {
+   "text": "Rollback to previous version supported; retention keeps 3",
+   "passed": true,
+   "evidence": "checklist.md: deploy/deploy.sh                 pull -> up -d -> health check -> rollback -> prune (keep 3) | checklist.md: deploy/deploy.sh                 pull -> up -d -> health check -> rollback -> prune (keep 3)"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 6,
+  "failed": 0,
+  "total": 6
+ }
+}

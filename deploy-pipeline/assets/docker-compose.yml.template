@@ -1,0 +1,31 @@
+# Deployed to {{DEPLOY_PATH}} on the VM. IMAGE_TAG is set by deploy.sh (commit SHA).
+services:
+  app:
+    image: {{REGISTRY_IMAGE}}:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "{{HOST_BIND}}:{{HOST_PORT}}:{{CONTAINER_PORT}}"   # 127.0.0.1 bind when behind nginx
+    # environment:
+    #   SPRING_PROFILES_ACTIVE: {{ENV_NAME}}
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    # --- include when the user chose "new DB in compose" ---
+    # depends_on:
+    #   db: { condition: service_healthy }
+
+  # db:
+  #   image: postgres:16
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: ${DB_NAME}
+  #     POSTGRES_USER: ${DB_USER}
+  #     POSTGRES_PASSWORD: ${DB_PASSWORD}
+  #   volumes:
+  #     - ./dbdata:/var/lib/postgresql/data   # bind mount next to compose — easy to find/backup
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+  #     interval: 5s
+  #     retries: 10
+  #   # no ports: — app reaches it as db:5432 on the compose network

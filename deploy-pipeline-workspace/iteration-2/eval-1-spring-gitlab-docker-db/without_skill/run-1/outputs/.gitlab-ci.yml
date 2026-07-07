@@ -1,0 +1,115 @@
+# CI/CD for orderapi (Spring Boot / Maven / Java 17)
+# Pipeline: test -> docker (build & push image) -> deploy (manual, main only)
+#
+# Required CI/CD variables (Settings > CI/CD > Variables):
+#   SSH_PRIVATE_KEY       - private key matching a public key authorized in
+#                           /home/deploy/.ssh/authorized_keys on the VM
+#                           (type: File or variable, Protected + Masked)
+#   REGISTRY_DEPLOY_USER  - GitLab Deploy Token username (scope: read_registry)
+#   REGISTRY_DEPLOY_TOKEN - GitLab Deploy Token password (Masked)
+#
+# CI_REGISTRY / CI_REGISTRY_IMAGE / CI_REGISTRY_USER / CI_REGISTRY_PASSWORD
+# are predefined GitLab variables (Container Registry must be enabled on the
+# project) and are only used inside the docker-build-push job.
+#
+# Prerequisites on the VM (203.0.113.10), done once, manually (no
+# setup-vm.sh per requirements):
+#   - Docker Engine + docker compose plugin installed
+#   - /opt/orderapi directory exists, owned by "deploy"
+#   - /opt/orderapi/.env exists (chmod 600) with DB_NAME / DB_USERNAME /
+#     DB_PASSWORD
+#   - deploy user's authorized_keys contains the public half of SSH_PRIVATE_KEY
+# See checklist.md for the full one-time setup steps.
+
+stages:
+  - test
+  - docker
+  - deploy
+
+variables:
+  DEPLOY_HOST: "203.0.113.10"
+  DEPLOY_PORT: "2222"
+  DEPLOY_USER: "deploy"
+  DEPLOY_PATH: "/opt/orderapi"
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG-maven"
+  paths:
+    - .m2/repository
+
+# ---------------------------------------------------------------------------
+unit-test:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-17
+  variables:
+    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  script:
+    - mvn -B $MAVEN_OPTS test
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - target/surefire-reports/*.xml
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ---------------------------------------------------------------------------
+docker-build-push:
+  stage: docker
+  image: docker:24.0
+  services:
+    - docker:24.0-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  needs:
+    - unit-test
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ---------------------------------------------------------------------------
+# Manual-approval deploy to the Ubuntu VM over SSH (port 2222).
+# Copies docker-compose.yml, then runs docker compose on the VM itself.
+# Also prunes local images on the VM, keeping only the 3 most recent
+# orderapi tags (in addition to the GitLab Container Registry cleanup
+# policy described in checklist.md).
+deploy-production:
+  stage: deploy
+  image: alpine:3.20
+  needs:
+    - docker-build-push
+  environment:
+    name: production
+    url: http://127.0.0.1:8080
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    # 1) ship the compose file (source of truth lives in the repo)
+    - scp -P "$DEPLOY_PORT" docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.yml"
+
+    # 2) login to the registry on the VM using a long-lived Deploy Token
+    #    (NOT the ephemeral CI_JOB_TOKEN, which expires once this job ends)
+    - ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "echo \"$REGISTRY_DEPLOY_TOKEN\" | docker login -u \"$REGISTRY_DEPLOY_USER\" --password-stdin \"$CI_REGISTRY\""
+
+    # 3) pull the new image and (re)start the stack; DB creds come only
+    #    from the .env already sitting on the VM, never from CI variables
+    - ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "cd $DEPLOY_PATH && export CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE IMAGE_TAG=$CI_COMMIT_SHORT_SHA && docker compose pull && docker compose up -d --remove-orphans"
+
+    # 4) keep only the 3 most recent orderapi image tags on the VM
+    - ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep \"^$CI_REGISTRY_IMAGE\" | grep -v ':latest ' | sort -r | tail -n +4 | awk '{print \$2}' | xargs -r docker rmi -f"
+    - ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "docker image prune -f"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual

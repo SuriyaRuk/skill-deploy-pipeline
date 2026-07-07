@@ -1,0 +1,17 @@
+# Deployed to /opt/api on the VM. IMAGE_TAG is set by deploy.sh (commit SHA).
+# Replace <gitlab-group> with the real GitLab namespace before first deploy.
+services:
+  app:
+    image: registry.gitlab.com/<gitlab-group>/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:9090:8080"   # loopback only — nginx is the only thing that can reach it
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+# No database service — none was requested for this app. If one is added later,
+# see deploy-docker.md for a postgres example (named volume, healthcheck, no published port).

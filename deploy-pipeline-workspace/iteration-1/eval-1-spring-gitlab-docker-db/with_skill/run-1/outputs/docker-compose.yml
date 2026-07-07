@@ -1,0 +1,38 @@
+# Deployed to /opt/orderapi on the VM. IMAGE_TAG is set by deploy.sh (commit SHA).
+services:
+  app:
+    image: registry.gitlab.com/<GROUP>/<PROJECT>:${IMAGE_TAG:-latest}   # replace <GROUP>/<PROJECT> with your $CI_REGISTRY_IMAGE path
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"   # loopback-only: not reachable from the internet directly
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      interval: 5s
+      retries: 10
+    # no `ports:` here on purpose — the app reaches Postgres as db:5432 on the
+    # compose network only; the DB port is never exposed to the host or internet.
+
+volumes:
+  dbdata:
+    # Postgres data lives in this volume on this single VM.
+    # Flyway migrations (already in the project) run automatically on app startup.
+    # Back this up regularly, e.g. a `pg_dump` cron job on the VM.

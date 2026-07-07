@@ -1,0 +1,104 @@
+# GitLab CI pipeline for the mirrored Spring Boot "api" project.
+#
+# Architecture:
+#   GitHub (source of truth for devs) --pull mirror--> GitLab project
+#   GitLab project --pipeline--> self-hosted GitLab Runner installed
+#   directly ON the target Ubuntu VM (api.mycorp.co.th), executor=shell.
+#
+#   The runner only makes OUTBOUND HTTPS calls to GitLab to poll for jobs,
+#   so no inbound SSH (or any other inbound port) needs to be opened on
+#   the VM for CI/CD to work. Test/build/dockerize/deploy all run as local
+#   shell commands on that same VM.
+#
+# Prerequisites on the runner VM (see deploy/runner/install-gitlab-runner.sh):
+#   - JDK 17 + Maven
+#   - Docker Engine + docker compose plugin
+#   - GitLab Runner registered with tag "prod-vm-shell", executor: shell
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dfile.encoding=UTF-8"
+  MAVEN_CLI_OPTS: "-B -e"
+  IMAGE_NAME: "api"
+  DEPLOY_PATH: "/opt/api"
+
+default:
+  tags:
+    - prod-vm-shell
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+
+stages:
+  - test
+  - build
+  - dockerize
+  - deploy
+  - cleanup
+
+cache:
+  key:
+    files:
+      - pom.xml
+  paths:
+    - .m2/repository
+
+# Runs on every branch / MR so broken code never reaches "release".
+test:
+  stage: test
+  script:
+    - mvn $MAVEN_CLI_OPTS test
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports
+    expire_in: 1 week
+
+# From here on: only the "release" branch builds/dockerizes/deploys.
+build:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release"'
+  script:
+    - mvn $MAVEN_CLI_OPTS -DskipTests package
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+
+dockerize:
+  stage: dockerize
+  needs: ["build"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release"'
+  script:
+    - docker build -t ${IMAGE_NAME}:${CI_COMMIT_SHORT_SHA} -t ${IMAGE_NAME}:release-latest .
+
+# Automatic deploy - no manual gate, as requested ("auto").
+# Runs locally on the VM: builds already happened on this same host,
+# so the image is already present, no registry push/pull is needed.
+deploy:
+  stage: deploy
+  needs: ["dockerize"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release"'
+  environment:
+    name: production
+    url: https://api.mycorp.co.th
+  resource_group: production
+  script:
+    - bash deploy/scripts/deploy.sh ${CI_COMMIT_SHORT_SHA}
+
+# Keeps only the last 3 releases/images (rollback window), see
+# deploy/scripts/cleanup.sh and deploy/scripts/rollback.sh.
+cleanup:
+  stage: cleanup
+  needs: ["deploy"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release"'
+  resource_group: production
+  script:
+    - bash deploy/scripts/cleanup.sh

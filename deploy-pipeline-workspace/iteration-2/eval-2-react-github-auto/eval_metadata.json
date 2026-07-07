@@ -1,0 +1,16 @@
+{
+ "eval_id": 2,
+ "eval_name": "eval-2-react-github-auto",
+ "prompt": "react app (vite, node 20) อยู่ github อยากให้ push main แล้ว deploy อัตโนมัติขึ้น vm 198.51.100.5 (ssh port 22 user ubuntu) โดเมน app.example.com ใช้ docker, api ตัว backend อยู่ที่ vm เดียวกัน port 8080 อยากได้ setup-vm.sh ติดตั้ง docker nginx certbot ufw ด้วย ไม่ต้องมี test stage เก็บ image 5 version",
+ "assertions": [
+  "Workflow auto-triggers on push to main with concurrency guard",
+  "Image pushed to GHCR tagged with commit SHA and latest",
+  "React API URL as VITE_ build-time value with same-origin /api",
+  "Multi-stage Dockerfile node:20 → nginx",
+  "nginx SPA fallback + /api proxied to backend :8080",
+  "Retention keeps 5 versions",
+  "setup-vm.sh installs exactly docker, nginx, certbot, ufw",
+  "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+  "Checklist leads with a decision summary and flags unspecified values as 'assumed — please confirm'"
+ ]
+}

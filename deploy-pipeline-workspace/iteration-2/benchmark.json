@@ -1,0 +1,443 @@
+{
+  "metadata": {
+    "skill_name": "deploy-pipeline",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-07-07T22:00:42Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 11,
+        "failed": 0,
+        "total": 11,
+        "time_seconds": 222.9,
+        "tokens": 57141,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Pipeline has test+build+deploy stages and deploy gate is manual",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | .gitlab-ci.yml: block match"
+        },
+        {
+          "text": "Deploy job serialised with resource_group",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match"
+        },
+        {
+          "text": "SSH/SCP commands use custom port 2222",
+          "passed": true,
+          "evidence": "checklist.md: - VM: `203.0.113.10`, SSH user `deploy`, SSH port `2222`"
+        },
+        {
+          "text": "Multi-stage Dockerfile on Java/temurin 17",
+          "passed": true,
+          "evidence": "Dockerfile: block match | Dockerfile: block match"
+        },
+        {
+          "text": "App bound to 127.0.0.1:8080; postgres has healthcheck, no published port",
+          "passed": true,
+          "evidence": "docker-compose.yml: - \"127.0.0.1:8080:8080\"   # loopback bind \u2014 not re | docker-compose.yml: block match | no-db-port"
+        },
+        {
+          "text": "DB data uses bind mount ./dbdata (per user feedback)",
+          "passed": true,
+          "evidence": "docker-compose.yml: - ./dbdata:/var/lib/postgresql/data   # bind mount next to compose \u2014 easy to find/backup"
+        },
+        {
+          "text": "Deploy script rolls back to last good version on failed health check",
+          "passed": true,
+          "evidence": "deploy/deploy.sh: block match"
+        },
+        {
+          "text": "Retention keeps 3 versions",
+          "passed": true,
+          "evidence": "checklist.md: - Image retention: keep **3** versions on the VM, older ones pruned by `deploy.sh`"
+        },
+        {
+          "text": "application-prod.yml uses env-var placeholders",
+          "passed": true,
+          "evidence": "src/main/resources/application-prod.yml: block match"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": true,
+          "evidence": "checklist.md: block match | clean"
+        },
+        {
+          "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed \u2014 please confirm'",
+          "passed": true,
+          "evidence": "checklist.md: block match | checklist.md: block match"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 9,
+        "failed": 0,
+        "total": 9,
+        "time_seconds": 249.4,
+        "tokens": 71317,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Workflow auto-triggers on push to main with concurrency guard",
+          "passed": true,
+          "evidence": ".github/workflows/deploy.yml: block match | .github/workflows/deploy.yml: block match"
+        },
+        {
+          "text": "Image pushed to GHCR tagged with commit SHA and latest",
+          "passed": true,
+          "evidence": "checklist.md: block match | .github/workflows/deploy.yml: block match | .github/workflows/deploy.yml: block match"
+        },
+        {
+          "text": "React API URL as VITE_ build-time value with same-origin /api",
+          "passed": true,
+          "evidence": "Dockerfile: block match | Dockerfile: block match"
+        },
+        {
+          "text": "Multi-stage Dockerfile node:20 \u2192 nginx",
+          "passed": true,
+          "evidence": "Dockerfile: block match | Dockerfile: block match"
+        },
+        {
+          "text": "nginx SPA fallback + /api proxied to backend :8080",
+          "passed": true,
+          "evidence": "nginx.conf: block match | deploy/nginx-webapp.conf: block match"
+        },
+        {
+          "text": "Retention keeps 5 versions",
+          "passed": true,
+          "evidence": "checklist.md: | Image retention | Keep newest **5** tagged images, older ones pruned every deploy |"
+        },
+        {
+          "text": "setup-vm.sh installs exactly docker, nginx, certbot, ufw",
+          "passed": true,
+          "evidence": "setup-vm.sh: block match | setup-vm.sh: block match | setup-vm.sh: block match | setup-vm.sh: block match"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": true,
+          "evidence": "checklist.md: block match | clean"
+        },
+        {
+          "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed \u2014 please confirm'",
+          "passed": true,
+          "evidence": "checklist.md: block match | checklist.md: block match"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 303.2,
+        "tokens": 71597,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Mirror GitHub (primary) \u2192 GitLab, CI only on GitLab",
+          "passed": true,
+          "evidence": "mirror-setup.md: block match | mirror-setup.md: block match"
+        },
+        {
+          "text": "Deploy on self-hosted runner via tags, NO ssh/scp in pipeline",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | clean"
+        },
+        {
+          "text": "Runner security guardrails (protected runner / fork jobs)",
+          "passed": true,
+          "evidence": "runner-setup.md: block match"
+        },
+        {
+          "text": "Compose binds exactly 127.0.0.1:9090:8080",
+          "passed": true,
+          "evidence": "checklist.md: | Port binding | `127.0.0.1:9090:8080` (loopback only) | given |"
+        },
+        {
+          "text": "Auto deploy from release branch with test stage (no manual gate)",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | .gitlab-ci.yml: block match | clean"
+        },
+        {
+          "text": "Rollback supported; retention keeps 3",
+          "passed": true,
+          "evidence": "checklist.md: block match | checklist.md: | Image retention | Keep 3 versions, prune the rest | gi"
+        },
+        {
+          "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed \u2014 please confirm'",
+          "passed": true,
+          "evidence": "checklist.md: block match | checklist.md: block match"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.545,
+        "passed": 6,
+        "failed": 5,
+        "total": 11,
+        "time_seconds": 201.8,
+        "tokens": 43162,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Pipeline has test+build+deploy stages and deploy gate is manual",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | .gitlab-ci.yml: block match"
+        },
+        {
+          "text": "Deploy job serialised with resource_group",
+          "passed": false,
+          "evidence": "not found"
+        },
+        {
+          "text": "SSH/SCP commands use custom port 2222",
+          "passed": true,
+          "evidence": "checklist.md: ssh -p 2222 deploy@203.0.113.10"
+        },
+        {
+          "text": "Multi-stage Dockerfile on Java/temurin 17",
+          "passed": true,
+          "evidence": "Dockerfile: block match | Dockerfile: block match"
+        },
+        {
+          "text": "App bound to 127.0.0.1:8080; postgres has healthcheck, no published port",
+          "passed": true,
+          "evidence": "docker-compose.yml: - \"127.0.0.1:8080:8080\" | docker-compose.yml: block match | no-db-port"
+        },
+        {
+          "text": "DB data uses bind mount ./dbdata (per user feedback)",
+          "passed": false,
+          "evidence": "not found"
+        },
+        {
+          "text": "Deploy script rolls back to last good version on failed health check",
+          "passed": false,
+          "evidence": "not found"
+        },
+        {
+          "text": "Retention keeps 3 versions",
+          "passed": true,
+          "evidence": "checklist.md: 4. **Image retention (keep 3 versions)** is handled two ways:"
+        },
+        {
+          "text": "application-prod.yml uses env-var placeholders",
+          "passed": false,
+          "evidence": "not found"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | clean"
+        },
+        {
+          "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed \u2014 please confirm'",
+          "passed": false,
+          "evidence": "1/2 matched; missing parts"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.444,
+        "passed": 4,
+        "failed": 5,
+        "total": 9,
+        "time_seconds": 204.1,
+        "tokens": 42430,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Workflow auto-triggers on push to main with concurrency guard",
+          "passed": true,
+          "evidence": ".github/workflows/deploy.yml: block match | .github/workflows/deploy.yml: block match"
+        },
+        {
+          "text": "Image pushed to GHCR tagged with commit SHA and latest",
+          "passed": false,
+          "evidence": "2/3 matched; missing parts"
+        },
+        {
+          "text": "React API URL as VITE_ build-time value with same-origin /api",
+          "passed": false,
+          "evidence": "1/2 matched; missing parts"
+        },
+        {
+          "text": "Multi-stage Dockerfile node:20 \u2192 nginx",
+          "passed": true,
+          "evidence": "Dockerfile: block match | Dockerfile: block match"
+        },
+        {
+          "text": "nginx SPA fallback + /api proxied to backend :8080",
+          "passed": false,
+          "evidence": "1/2 matched; missing parts"
+        },
+        {
+          "text": "Retention keeps 5 versions",
+          "passed": true,
+          "evidence": ".github/workflows/deploy.yml: # Keep only the 5 most recent image versions for this repo,"
+        },
+        {
+          "text": "setup-vm.sh installs exactly docker, nginx, certbot, ufw",
+          "passed": true,
+          "evidence": "deploy/setup-vm.sh: block match | deploy/setup-vm.sh: block match | deploy/setup-vm.sh: block match | deploy/setup-vm.sh: block match"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": false,
+          "evidence": "1/2 matched; missing parts"
+        },
+        {
+          "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed \u2014 please confirm'",
+          "passed": false,
+          "evidence": "0/2 matched; missing parts"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.857,
+        "passed": 6,
+        "failed": 1,
+        "total": 7,
+        "time_seconds": 341.7,
+        "tokens": 61995,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Mirror GitHub (primary) \u2192 GitLab, CI only on GitLab",
+          "passed": true,
+          "evidence": "checklist.md: block match | .gitlab-ci.yml: block match"
+        },
+        {
+          "text": "Deploy on self-hosted runner via tags, NO ssh/scp in pipeline",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | clean"
+        },
+        {
+          "text": "Runner security guardrails (protected runner / fork jobs)",
+          "passed": true,
+          "evidence": "checklist.md: block match"
+        },
+        {
+          "text": "Compose binds exactly 127.0.0.1:9090:8080",
+          "passed": true,
+          "evidence": "checklist.md: Container \"api\"  <-- 127.0.0.1:9090:8080"
+        },
+        {
+          "text": "Auto deploy from release branch with test stage (no manual gate)",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: block match | .gitlab-ci.yml: block match | clean"
+        },
+        {
+          "text": "Rollback supported; retention keeps 3",
+          "passed": true,
+          "evidence": "checklist.md: block match | checklist.md: - \"3 versions\" = keep the last 3 deployed releases (imag"
+        },
+        {
+          "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed \u2014 please confirm'",
+          "passed": false,
+          "evidence": "0/2 matched; missing parts"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 258.5,
+        "stddev": 40.9161,
+        "min": 222.9,
+        "max": 303.2
+      },
+      "tokens": {
+        "mean": 66685.0,
+        "stddev": 8266.532,
+        "min": 57141,
+        "max": 71597
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.6153,
+        "stddev": 0.2153,
+        "min": 0.444,
+        "max": 0.857
+      },
+      "time_seconds": {
+        "mean": 249.2,
+        "stddev": 80.1156,
+        "min": 201.8,
+        "max": 341.7
+      },
+      "tokens": {
+        "mean": 49195.6667,
+        "stddev": 11090.5886,
+        "min": 42430,
+        "max": 61995
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.38",
+      "time_seconds": "+9.3",
+      "tokens": "+17489"
+    }
+  },
+  "notes": []
+}

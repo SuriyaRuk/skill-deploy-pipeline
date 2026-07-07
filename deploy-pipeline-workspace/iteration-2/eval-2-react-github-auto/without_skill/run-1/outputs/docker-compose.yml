@@ -1,0 +1,26 @@
+# Deployed on the VM at /opt/webapp/docker-compose.yml
+# CI (GitHub Actions) updates /opt/webapp/.env with the new IMAGE/TAG
+# on every push to main, then runs: docker compose pull && docker compose up -d
+#
+# The container only binds to 127.0.0.1 — it is never exposed directly to
+# the internet. Public traffic reaches it through the host nginx reverse
+# proxy (see deploy/nginx-host.conf), which also terminates TLS.
+
+services:
+  web:
+    image: ${IMAGE:-ghcr.io/OWNER/webapp}:${TAG:-latest}
+    container_name: webapp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

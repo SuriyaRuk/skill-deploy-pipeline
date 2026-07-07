@@ -1,0 +1,56 @@
+{
+ "run_id": "eval-1-spring-gitlab-docker-db-with_skill",
+ "expectations": [
+  {
+   "text": "Pipeline has test+build+deploy stages and deploy gate is manual (when: manual)",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: when: manual   # requires clicking \"play\" in the GitLab pipeline UI (manual approval) | .gitlab-ci.yml: stages:"
+  },
+  {
+   "text": "Deploy job serialised with resource_group",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: resource_group: production   # serialises deploys, prevents overlapping runs"
+  },
+  {
+   "text": "SSH/SCP commands use custom port 2222",
+   "passed": true,
+   "evidence": "checklist.md: No `setup-vm.sh` was generated (explicitly not requested) — the VM is assumed already prepared with Docker + the Compose plugin installed and reachable at `depl"
+  },
+  {
+   "text": "Multi-stage Dockerfile on Java/temurin 17",
+   "passed": true,
+   "evidence": "Dockerfile: FROM maven:3.9-eclipse-temurin-17 AS build | Dockerfile: 2 FROM stages"
+  },
+  {
+   "text": "App bound to 127.0.0.1:8080; postgres service has healthcheck and no published host port",
+   "passed": true,
+   "evidence": "docker-compose.yml: - \"127.0.0.1:8080:8080\"   # loopback-only: not reachable fro | docker-compose.yml: healthcheck: | docker-compose.yml: image: postgres:16"
+  },
+  {
+   "text": "Deploy script rolls back to last good version on failed health check",
+   "passed": true,
+   "evidence": "deploy/deploy.sh: # Docker deploy with health check, rollback, and image retention."
+  },
+  {
+   "text": "Image/release retention keeps 3 versions",
+   "passed": true,
+   "evidence": "deploy/deploy.sh: KEEP_IMAGES=3"
+  },
+  {
+   "text": "application-prod.yml uses env-var placeholders (${...}) instead of hardcoded dev credentials",
+   "passed": true,
+   "evidence": "src/main/resources/application-prod.yml: url: ${DB_URL}"
+  },
+  {
+   "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+   "passed": true,
+   "evidence": "[manual re-grade] checklist.md pins host key via ssh-keyscan; the only 'StrictHostKeyChecking=no' occurrence is the instruction 'Never rely on it' — not usage"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 9,
+  "failed": 0,
+  "total": 9
+ }
+}

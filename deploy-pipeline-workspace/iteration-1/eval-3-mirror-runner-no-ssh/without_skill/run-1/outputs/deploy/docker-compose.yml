@@ -1,0 +1,37 @@
+# Template shipped in the repo (deploy/docker-compose.yml).
+# deploy/scripts/deploy.sh copies this into
+# /opt/api/releases/<version>/docker-compose.yml on every deploy and writes
+# a matching .env next to it with IMAGE_TAG=<version>.
+#
+# Runtime secrets (DB creds, etc.) are NOT stored in git. They live only on
+# the VM at /opt/api/.env.runtime (see deploy/.env.runtime.example) and are
+# copied into each release directory by deploy.sh.
+
+services:
+  api:
+    image: api:${IMAGE_TAG}
+    container_name: api
+    restart: unless-stopped
+    ports:
+      # Bind to loopback only - the box is never exposed directly to the
+      # internet. Nginx (deploy/nginx/api.mycorp.co.th.conf) terminates TLS
+      # on 443 and proxies to this loopback port.
+      - "127.0.0.1:9090:8080"
+    env_file:
+      - .env.runtime
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - JAVA_OPTS=-Xms256m -Xmx512m
+    volumes:
+      - /opt/api/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

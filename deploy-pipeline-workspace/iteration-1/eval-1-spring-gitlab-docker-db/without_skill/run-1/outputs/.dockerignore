@@ -1,0 +1,12 @@
+.git
+.gitlab-ci.yml
+target
+.m2
+.idea
+*.iml
+.vscode
+docker-compose.yml
+checklist.md
+*.md
+.env
+.env.*

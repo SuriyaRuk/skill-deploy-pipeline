@@ -1,0 +1,23 @@
+{
+  "skill_name": "deploy-pipeline",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "ช่วย setup CI/CD deploy Spring Boot (Maven, Java 17, repo อยู่บน GitLab) ไป VM Ubuntu ip 203.0.113.10 ssh user deploy port 2222 ใช้วิธี Docker เอา DB postgres สร้างใหม่บน VM เลย มี migration Flyway อยู่แล้ว deploy path /opt/orderapi expose 127.0.0.1:8080 branch main แบบ manual approve มี unit test เก็บ image 3 version ไม่ต้องมี setup-vm.sh ยังไม่มี Dockerfile ในโปรเจกต์ และมีแค่ application.yml กับ application-dev.yml ให้ copy จาก application-dev.yml เป็น prod",
+      "expected_output": ".gitlab-ci.yml (stages test/build/deploy, when: manual, resource_group), Dockerfile multi-stage temurin-17, docker-compose.yml มี app+postgres service พร้อม healthcheck ไม่ expose port DB, deploy.sh มี rollback+prune 3, .env.example, application-prod.yml copy จาก dev พร้อมชี้จุดแก้, checklist ระบุ CI variables + deploy token + known_hosts",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "react app (vite, node 20) อยู่ github อยากให้ push main แล้ว deploy อัตโนมัติขึ้น vm 198.51.100.5 (ssh port 22 user ubuntu) โดเมน app.example.com ใช้ docker, api ตัว backend อยู่ที่ vm เดียวกัน port 8080 อยากได้ setup-vm.sh ติดตั้ง docker nginx certbot ufw ด้วย ไม่ต้องมี test stage เก็บ image 5 version",
+      "expected_output": ".github/workflows/deploy.yml (auto on push main, concurrency, GHCR, build-arg VITE_API_URL — ควรแนะนำ same-origin /api), Dockerfile.react multi-stage node:20→nginx, nginx conf มี SPA fallback + /api proxy 127.0.0.1:8080, deploy.sh retention 5, setup-vm.sh มีเฉพาะ docker/nginx/certbot/ufw, checklist มี GHCR PAT read:packages + DNS + certbot",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "มี repo spring boot บน github แต่บริษัทให้ใช้ gitlab ci เป็นตัวรัน pipeline อยากได้แบบ mirror แล้ว deploy ขึ้น vm ด้วย self-hosted runner ไม่อยากเปิด ssh จากภายนอกเลย vm เป็น ubuntu domain api.mycorp.co.th deploy path /opt/api port 127.0.0.1:9090:8080 branch release แบบ auto มี test เก็บ 3 version",
+      "expected_output": "คำแนะนำ mirror GitHub→GitLab (push workflow + disable GH CI), .gitlab-ci.yml ที่ deploy job ใช้ tags ของ runner บน VM ไม่มี ssh/scp, ขั้นตอน register gitlab-runner shell executor + คำเตือน protected runner/no fork jobs, compose expose 127.0.0.1:9090:8080, deploy.sh rollback",
+      "files": []
+    }
+  ]
+}

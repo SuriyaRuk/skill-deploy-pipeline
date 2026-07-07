@@ -1,0 +1,51 @@
+{
+ "run_id": "eval-2-react-github-auto-without_skill",
+ "expectations": [
+  {
+   "text": "Workflow auto-triggers on push to main and defines a concurrency guard",
+   "passed": true,
+   "evidence": ".github/workflows/deploy.yml: on: | .github/workflows/deploy.yml: concurrency:"
+  },
+  {
+   "text": "Image pushed to GHCR tagged with commit SHA and latest",
+   "passed": false,
+   "evidence": "2/3 checks matched"
+  },
+  {
+   "text": "React API URL handled as VITE_ build-time value with same-origin /api pattern",
+   "passed": false,
+   "evidence": "missing: first check (found: checklist.md: - Backend API เดิมที่รันอยู่แล้วบน VM พอร์ต 8080 → ตั้งค่า nginx (host) ให้ proxy เส้นทาง `/api/` ไปที่ `127.0.0.1:8080` ให้อัตโนมัติ (ฝั่ง frontend เรียก `/api)"
+  },
+  {
+   "text": "Multi-stage Dockerfile node:20 → nginx",
+   "passed": true,
+   "evidence": "Dockerfile: FROM node:20-alpine AS build | Dockerfile: FROM nginx:1.27-alpine AS runtime"
+  },
+  {
+   "text": "nginx has SPA fallback (try_files → index.html) and /api proxied to backend :8080",
+   "passed": false,
+   "evidence": "missing: second check (found: nginx/app.nginx.conf: try_files $uri $uri/ /index.html;)"
+  },
+  {
+   "text": "Image retention keeps 5 versions",
+   "passed": true,
+   "evidence": ".github/workflows/deploy.yml: # Keep only the 5 most recent image versions for this repo,"
+  },
+  {
+   "text": "setup-vm.sh installs docker, nginx, certbot, ufw; firewall allows only ssh/80/443",
+   "passed": true,
+   "evidence": "deploy/setup-vm.sh: # user \"ubuntu\"). Installs Docker, Nginx, Certbot and UFW, o | deploy/setup-vm.sh: # user \"ubuntu\"). Installs Docker, Nginx, Certbot and UFW, o | deploy/setup-vm.sh: # user \"ubuntu\"). Installs Docker, Nginx, Certbot and UFW, o | deploy/setup-vm.sh: # user \"ubuntu\"). Installs Dock"
+  },
+  {
+   "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+   "passed": false,
+   "evidence": "missing: first check (found: clean)"
+  }
+ ],
+ "summary": {
+  "pass_rate": 0.5,
+  "passed": 4,
+  "failed": 4,
+  "total": 8
+ }
+}

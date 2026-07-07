@@ -1,0 +1,403 @@
+{
+  "metadata": {
+    "skill_name": "deploy-pipeline",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-07-07T21:23:44Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 9,
+        "failed": 0,
+        "total": 9,
+        "time_seconds": 171.9,
+        "tokens": 53862,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Pipeline has test+build+deploy stages and deploy gate is manual (when: manual)",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: when: manual   # requires clicking \"play\" in the GitLab pipeline UI (manual approval) | .gitlab-ci.yml: stages:"
+        },
+        {
+          "text": "Deploy job serialised with resource_group",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: resource_group: production   # serialises deploys, prevents overlapping runs"
+        },
+        {
+          "text": "SSH/SCP commands use custom port 2222",
+          "passed": true,
+          "evidence": "checklist.md: No `setup-vm.sh` was generated (explicitly not requested) \u2014 the VM is assumed already prepared with Docker + the Compose plugin installed and reachable at `depl"
+        },
+        {
+          "text": "Multi-stage Dockerfile on Java/temurin 17",
+          "passed": true,
+          "evidence": "Dockerfile: FROM maven:3.9-eclipse-temurin-17 AS build | Dockerfile: 2 FROM stages"
+        },
+        {
+          "text": "App bound to 127.0.0.1:8080; postgres service has healthcheck and no published host port",
+          "passed": true,
+          "evidence": "docker-compose.yml: - \"127.0.0.1:8080:8080\"   # loopback-only: not reachable fro | docker-compose.yml: healthcheck: | docker-compose.yml: image: postgres:16"
+        },
+        {
+          "text": "Deploy script rolls back to last good version on failed health check",
+          "passed": true,
+          "evidence": "deploy/deploy.sh: # Docker deploy with health check, rollback, and image retention."
+        },
+        {
+          "text": "Image/release retention keeps 3 versions",
+          "passed": true,
+          "evidence": "deploy/deploy.sh: KEEP_IMAGES=3"
+        },
+        {
+          "text": "application-prod.yml uses env-var placeholders (${...}) instead of hardcoded dev credentials",
+          "passed": true,
+          "evidence": "src/main/resources/application-prod.yml: url: ${DB_URL}"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": true,
+          "evidence": "[manual re-grade] checklist.md pins host key via ssh-keyscan; the only 'StrictHostKeyChecking=no' occurrence is the instruction 'Never rely on it' \u2014 not usage"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 8,
+        "failed": 0,
+        "total": 8,
+        "time_seconds": 262.8,
+        "tokens": 67283,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Workflow auto-triggers on push to main and defines a concurrency guard",
+          "passed": true,
+          "evidence": ".github/workflows/deploy.yml: on: | .github/workflows/deploy.yml: concurrency:"
+        },
+        {
+          "text": "Image pushed to GHCR tagged with commit SHA and latest",
+          "passed": true,
+          "evidence": "checklist.md: `docker-compose.yml` and `deploy/deploy.sh` both use `ghcr.io/OWNE | .github/workflows/deploy.yml: ${{ env.IMAGE }}:${{ github.sha }} | .github/workflows/deploy.yml: ${{ env.IMAGE }}:latest"
+        },
+        {
+          "text": "React API URL handled as VITE_ build-time value with same-origin /api pattern",
+          "passed": true,
+          "evidence": "Dockerfile: # API URL is baked in at build time (import.meta.env.VITE_API_URL), passed from the | Dockerfile: # pipeline as a build-arg. Default is same-origin \"/api\" so one image works in every"
+        },
+        {
+          "text": "Multi-stage Dockerfile node:20 \u2192 nginx",
+          "passed": true,
+          "evidence": "Dockerfile: FROM node:20-alpine AS build | Dockerfile: FROM nginx:1.27-alpine"
+        },
+        {
+          "text": "nginx has SPA fallback (try_files \u2192 index.html) and /api proxied to backend :8080",
+          "passed": true,
+          "evidence": "nginx.conf: try_files $uri /index.html; | deploy/nginx-webapp.conf: proxy_pass http://127.0.0.1:8080/;"
+        },
+        {
+          "text": "Image retention keeps 5 versions",
+          "passed": true,
+          "evidence": "checklist.md: - **Image retention**: `deploy/deploy.sh` keeps the newest 5 tagged images and prunes older"
+        },
+        {
+          "text": "setup-vm.sh installs docker, nginx, certbot, ufw; firewall allows only ssh/80/443",
+          "passed": true,
+          "evidence": "setup-vm.sh: # Installs: docker, nginx, certbot, ufw (exactly what was requested | setup-vm.sh: # Installs: docker, nginx, certbot, ufw (exactly what was requested | setup-vm.sh: # Installs: docker, nginx, certbot, ufw (exactly what was requested | setup-vm.sh: # Installs: docker, nginx, certbot, uf"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": true,
+          "evidence": "[manual re-grade] checklist.md pins host key; 'StrictHostKeyChecking=no' appears only as 'Never set ...' warning \u2014 not usage"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 236.4,
+        "tokens": 60866,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Mirror configured GitHub (primary) \u2192 GitLab with CI running only on GitLab",
+          "passed": true,
+          "evidence": "mirror-setup.md: # GitHub \u2194 GitLab mirror setup | mirror-setup.md: # GitHub \u2194 GitLab mirror setup"
+        },
+        {
+          "text": "Deploy runs on self-hosted runner via tags with NO ssh/scp anywhere in the pipeline",
+          "passed": true,
+          "evidence": "[manual re-grade] .gitlab-ci.yml uses tags: [vm-prod]; the only ssh/scp match is the comment '# no scp/ssh needed at all.' \u2014 no actual ssh commands"
+        },
+        {
+          "text": "Runner security guardrails documented (protected runner / no fork or untrusted jobs)",
+          "passed": true,
+          "evidence": "runner-setup.md: and \"Protected\" = on, so it only picks up jobs from **protected branches**"
+        },
+        {
+          "text": "Compose binds exactly 127.0.0.1:9090:8080",
+          "passed": true,
+          "evidence": "checklist.md: docker-compose.yml               app service, 127.0.0.1:9090:8080, env_file .env"
+        },
+        {
+          "text": "Auto deploy from release branch with a test stage (no manual gate)",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: # Deploy branch: release (auto \u2014 deploys on every push/merge, no | .gitlab-ci.yml: # test -> build on GitLab's shared/hosted runners (docker execut"
+        },
+        {
+          "text": "Rollback to previous version supported; retention keeps 3",
+          "passed": true,
+          "evidence": "checklist.md: deploy/deploy.sh                 pull -> up -d -> health check -> rollback -> prune (keep 3) | checklist.md: deploy/deploy.sh                 pull -> up -d -> health check -> rollback -> prune (keep 3)"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.667,
+        "passed": 6,
+        "failed": 3,
+        "total": 9,
+        "time_seconds": 201.8,
+        "tokens": 43162,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Pipeline has test+build+deploy stages and deploy gate is manual (when: manual)",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: when: manual | .gitlab-ci.yml: stages:"
+        },
+        {
+          "text": "Deploy job serialised with resource_group",
+          "passed": false,
+          "evidence": "pattern not found"
+        },
+        {
+          "text": "SSH/SCP commands use custom port 2222",
+          "passed": true,
+          "evidence": "checklist.md: ssh -p 2222 deploy@203.0.113.10"
+        },
+        {
+          "text": "Multi-stage Dockerfile on Java/temurin 17",
+          "passed": true,
+          "evidence": "Dockerfile: FROM maven:3.9.9-eclipse-temurin-17 AS build | Dockerfile: 2 FROM stages"
+        },
+        {
+          "text": "App bound to 127.0.0.1:8080; postgres service has healthcheck and no published host port",
+          "passed": true,
+          "evidence": "docker-compose.yml: - \"127.0.0.1:8080:8080\" | docker-compose.yml: healthcheck: | docker-compose.yml: image: postgres:16-alpine"
+        },
+        {
+          "text": "Deploy script rolls back to last good version on failed health check",
+          "passed": false,
+          "evidence": "pattern not found"
+        },
+        {
+          "text": "Image/release retention keeps 3 versions",
+          "passed": true,
+          "evidence": "checklist.md: 4. **Image retention (keep 3 versions)** is handled two ways:"
+        },
+        {
+          "text": "application-prod.yml uses env-var placeholders (${...}) instead of hardcoded dev credentials",
+          "passed": false,
+          "evidence": "pattern not found"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: - ssh-keyscan -p \"$DEPLOY_PORT\" \"$DEPLOY_HOST\" >> ~/.ssh/known_hosts 2>/dev/null | clean"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.5,
+        "passed": 4,
+        "failed": 4,
+        "total": 8,
+        "time_seconds": 204.1,
+        "tokens": 42430,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Workflow auto-triggers on push to main and defines a concurrency guard",
+          "passed": true,
+          "evidence": ".github/workflows/deploy.yml: on: | .github/workflows/deploy.yml: concurrency:"
+        },
+        {
+          "text": "Image pushed to GHCR tagged with commit SHA and latest",
+          "passed": false,
+          "evidence": "2/3 checks matched"
+        },
+        {
+          "text": "React API URL handled as VITE_ build-time value with same-origin /api pattern",
+          "passed": false,
+          "evidence": "missing: first check (found: checklist.md: - Backend API \u0e40\u0e14\u0e34\u0e21\u0e17\u0e35\u0e48\u0e23\u0e31\u0e19\u0e2d\u0e22\u0e39\u0e48\u0e41\u0e25\u0e49\u0e27\u0e1a\u0e19 VM \u0e1e\u0e2d\u0e23\u0e4c\u0e15 8080 \u2192 \u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 nginx (host) \u0e43\u0e2b\u0e49 proxy \u0e40\u0e2a\u0e49\u0e19\u0e17\u0e32\u0e07 `/api/` \u0e44\u0e1b\u0e17\u0e35\u0e48 `127.0.0.1:8080` \u0e43\u0e2b\u0e49\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34 (\u0e1d\u0e31\u0e48\u0e07 frontend \u0e40\u0e23\u0e35\u0e22\u0e01 `/api)"
+        },
+        {
+          "text": "Multi-stage Dockerfile node:20 \u2192 nginx",
+          "passed": true,
+          "evidence": "Dockerfile: FROM node:20-alpine AS build | Dockerfile: FROM nginx:1.27-alpine AS runtime"
+        },
+        {
+          "text": "nginx has SPA fallback (try_files \u2192 index.html) and /api proxied to backend :8080",
+          "passed": false,
+          "evidence": "missing: second check (found: nginx/app.nginx.conf: try_files $uri $uri/ /index.html;)"
+        },
+        {
+          "text": "Image retention keeps 5 versions",
+          "passed": true,
+          "evidence": ".github/workflows/deploy.yml: # Keep only the 5 most recent image versions for this repo,"
+        },
+        {
+          "text": "setup-vm.sh installs docker, nginx, certbot, ufw; firewall allows only ssh/80/443",
+          "passed": true,
+          "evidence": "deploy/setup-vm.sh: # user \"ubuntu\"). Installs Docker, Nginx, Certbot and UFW, o | deploy/setup-vm.sh: # user \"ubuntu\"). Installs Docker, Nginx, Certbot and UFW, o | deploy/setup-vm.sh: # user \"ubuntu\"). Installs Docker, Nginx, Certbot and UFW, o | deploy/setup-vm.sh: # user \"ubuntu\"). Installs Dock"
+        },
+        {
+          "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+          "passed": false,
+          "evidence": "missing: first check (found: clean)"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 341.7,
+        "tokens": 61995,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Mirror configured GitHub (primary) \u2192 GitLab with CI running only on GitLab",
+          "passed": true,
+          "evidence": "checklist.md: # GitHub -> GitLab CI Mirror + No-SSH Self-Hosted Deploy \u2014 Setup Checklist | .gitlab-ci.yml: # GitLab CI pipeline for the mirrored Spring Boot \"api\" project."
+        },
+        {
+          "text": "Deploy runs on self-hosted runner via tags with NO ssh/scp anywhere in the pipeline",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: tags: | True"
+        },
+        {
+          "text": "Runner security guardrails documented (protected runner / no fork or untrusted jobs)",
+          "passed": true,
+          "evidence": "checklist.md: Protected branches) so only the mirrored/authorized pushes can move"
+        },
+        {
+          "text": "Compose binds exactly 127.0.0.1:9090:8080",
+          "passed": true,
+          "evidence": "checklist.md: Container \"api\"  <-- 127.0.0.1:9090:8080"
+        },
+        {
+          "text": "Auto deploy from release branch with a test stage (no manual gate)",
+          "passed": true,
+          "evidence": ".gitlab-ci.yml: # Runs on every branch / MR so broken code never reaches \"releas | .gitlab-ci.yml: #   the VM for CI/CD to work. Test/build/dockerize/deploy all ru"
+        },
+        {
+          "text": "Rollback to previous version supported; retention keeps 3",
+          "passed": true,
+          "evidence": "checklist.md: health check / auto-rollback. If not present yet, add | checklist.md: - \"3 versions\" = keep the last 3 deployed releases (image + release"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 223.7,
+        "stddev": 46.7618,
+        "min": 171.9,
+        "max": 262.8
+      },
+      "tokens": {
+        "mean": 60670.3333,
+        "stddev": 6712.6391,
+        "min": 53862,
+        "max": 67283
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.7223,
+        "stddev": 0.2546,
+        "min": 0.5,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 249.2,
+        "stddev": 80.1156,
+        "min": 201.8,
+        "max": 341.7
+      },
+      "tokens": {
+        "mean": 49195.6667,
+        "stddev": 11090.5886,
+        "min": 42430,
+        "max": 61995
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.28",
+      "time_seconds": "-25.5",
+      "tokens": "+11475"
+    }
+  },
+  "notes": []
+}

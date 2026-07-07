@@ -1,0 +1,14 @@
+.git
+.gitignore
+.gitlab-ci.yml
+.gitlab/
+*.md
+.mvn/
+mvnw
+mvnw.cmd
+.idea/
+*.iml
+.vscode/
+deploy/
+docs/
+*.log

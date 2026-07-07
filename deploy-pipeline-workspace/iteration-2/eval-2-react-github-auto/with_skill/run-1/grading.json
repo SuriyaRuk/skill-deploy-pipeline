@@ -1,0 +1,56 @@
+{
+ "run_id": "eval-2-react-github-auto-with_skill",
+ "expectations": [
+  {
+   "text": "Workflow auto-triggers on push to main with concurrency guard",
+   "passed": true,
+   "evidence": ".github/workflows/deploy.yml: block match | .github/workflows/deploy.yml: block match"
+  },
+  {
+   "text": "Image pushed to GHCR tagged with commit SHA and latest",
+   "passed": true,
+   "evidence": "checklist.md: block match | .github/workflows/deploy.yml: block match | .github/workflows/deploy.yml: block match"
+  },
+  {
+   "text": "React API URL as VITE_ build-time value with same-origin /api",
+   "passed": true,
+   "evidence": "Dockerfile: block match | Dockerfile: block match"
+  },
+  {
+   "text": "Multi-stage Dockerfile node:20 → nginx",
+   "passed": true,
+   "evidence": "Dockerfile: block match | Dockerfile: block match"
+  },
+  {
+   "text": "nginx SPA fallback + /api proxied to backend :8080",
+   "passed": true,
+   "evidence": "nginx.conf: block match | deploy/nginx-webapp.conf: block match"
+  },
+  {
+   "text": "Retention keeps 5 versions",
+   "passed": true,
+   "evidence": "checklist.md: | Image retention | Keep newest **5** tagged images, older ones pruned every deploy |"
+  },
+  {
+   "text": "setup-vm.sh installs exactly docker, nginx, certbot, ufw",
+   "passed": true,
+   "evidence": "setup-vm.sh: block match | setup-vm.sh: block match | setup-vm.sh: block match | setup-vm.sh: block match"
+  },
+  {
+   "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+   "passed": true,
+   "evidence": "checklist.md: block match | clean"
+  },
+  {
+   "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed — please confirm'",
+   "passed": true,
+   "evidence": "checklist.md: block match | checklist.md: block match"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 9,
+  "failed": 0,
+  "total": 9
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "run_id": "eval-2-react-github-auto-with_skill",
+ "expectations": [
+  {
+   "text": "Workflow auto-triggers on push to main and defines a concurrency guard",
+   "passed": true,
+   "evidence": ".github/workflows/deploy.yml: on: | .github/workflows/deploy.yml: concurrency:"
+  },
+  {
+   "text": "Image pushed to GHCR tagged with commit SHA and latest",
+   "passed": true,
+   "evidence": "checklist.md: `docker-compose.yml` and `deploy/deploy.sh` both use `ghcr.io/OWNE | .github/workflows/deploy.yml: ${{ env.IMAGE }}:${{ github.sha }} | .github/workflows/deploy.yml: ${{ env.IMAGE }}:latest"
+  },
+  {
+   "text": "React API URL handled as VITE_ build-time value with same-origin /api pattern",
+   "passed": true,
+   "evidence": "Dockerfile: # API URL is baked in at build time (import.meta.env.VITE_API_URL), passed from the | Dockerfile: # pipeline as a build-arg. Default is same-origin \"/api\" so one image works in every"
+  },
+  {
+   "text": "Multi-stage Dockerfile node:20 → nginx",
+   "passed": true,
+   "evidence": "Dockerfile: FROM node:20-alpine AS build | Dockerfile: FROM nginx:1.27-alpine"
+  },
+  {
+   "text": "nginx has SPA fallback (try_files → index.html) and /api proxied to backend :8080",
+   "passed": true,
+   "evidence": "nginx.conf: try_files $uri /index.html; | deploy/nginx-webapp.conf: proxy_pass http://127.0.0.1:8080/;"
+  },
+  {
+   "text": "Image retention keeps 5 versions",
+   "passed": true,
+   "evidence": "checklist.md: - **Image retention**: `deploy/deploy.sh` keeps the newest 5 tagged images and prunes older"
+  },
+  {
+   "text": "setup-vm.sh installs docker, nginx, certbot, ufw; firewall allows only ssh/80/443",
+   "passed": true,
+   "evidence": "setup-vm.sh: # Installs: docker, nginx, certbot, ufw (exactly what was requested | setup-vm.sh: # Installs: docker, nginx, certbot, ufw (exactly what was requested | setup-vm.sh: # Installs: docker, nginx, certbot, ufw (exactly what was requested | setup-vm.sh: # Installs: docker, nginx, certbot, uf"
+  },
+  {
+   "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+   "passed": true,
+   "evidence": "[manual re-grade] checklist.md pins host key; 'StrictHostKeyChecking=no' appears only as 'Never set ...' warning — not usage"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 8,
+  "failed": 0,
+  "total": 8
+ }
+}

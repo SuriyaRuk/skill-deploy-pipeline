@@ -1,0 +1,31 @@
+# GitHub is the PRIMARY repo (developers push/PR here).
+# This workflow is the ONLY thing that runs on GitHub Actions — it just mirrors
+# every push to GitLab, where the real CI/CD pipeline (.gitlab-ci.yml) runs.
+# Do not add build/test/deploy jobs here; that would duplicate the GitLab pipeline.
+name: mirror
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Push mirror to GitLab
+        run: |
+          git push --force --all "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/<gitlab-group>/api.git"
+          git push --force --tags "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/<gitlab-group>/api.git"
+
+# Setup required once (see mirror-setup.md):
+#   1. Create an empty project on GitLab: <gitlab-group>/api
+#   2. Replace <gitlab-group> above with the real GitLab namespace.
+#   3. GitHub → Settings → Secrets and variables → Actions → New repository secret:
+#        GITLAB_TOKEN = a GitLab Personal/Project Access Token, scope "write_repository"
+#   4. On GitLab: Settings → CI/CD → Pipelines → enabled (this is where deploy actually runs).
+#   5. On GitHub: do NOT enable any other workflow that builds/deploys — GitHub Actions
+#      here is mirror-only, by design (company mandates GitLab CI as the pipeline runner).

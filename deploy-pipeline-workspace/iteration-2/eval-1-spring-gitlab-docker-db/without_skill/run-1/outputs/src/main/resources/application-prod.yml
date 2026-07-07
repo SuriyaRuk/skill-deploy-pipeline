@@ -1,0 +1,50 @@
+# Production profile — copied from application-dev.yml and adapted.
+#
+# Assumptions about application-dev.yml (no source file was provided, this
+# mirrors a typical Spring Boot + Postgres + Flyway dev config):
+#   spring.datasource.url: jdbc:postgresql://localhost:5432/orderapi_dev
+#   spring.datasource.username: orderapi_dev
+#   spring.datasource.password: <hardcoded dev password>
+#   spring.jpa.hibernate.ddl-auto: update
+#   spring.jpa.show-sql: true
+#
+# Changes made for prod:
+#   - Hardcoded host/credentials replaced with env vars injected by
+#     docker-compose.yml on the VM (DB_HOST/DB_PORT/DB_NAME/DB_USERNAME/
+#     DB_PASSWORD) — nothing sensitive is committed to the repo.
+#   - ddl-auto changed from update -> validate, since Flyway (already
+#     present in the project, db/migration/*) owns schema changes in prod.
+#   - show-sql / format_sql turned off, logging trimmed down.
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:orderapi}
+    username: ${DB_USERNAME:orderapi}
+    password: ${DB_PASSWORD:orderapi}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN

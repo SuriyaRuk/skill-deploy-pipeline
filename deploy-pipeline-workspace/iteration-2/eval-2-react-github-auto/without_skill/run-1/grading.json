@@ -1,0 +1,56 @@
+{
+ "run_id": "eval-2-react-github-auto-without_skill",
+ "expectations": [
+  {
+   "text": "Workflow auto-triggers on push to main with concurrency guard",
+   "passed": true,
+   "evidence": ".github/workflows/deploy.yml: block match | .github/workflows/deploy.yml: block match"
+  },
+  {
+   "text": "Image pushed to GHCR tagged with commit SHA and latest",
+   "passed": false,
+   "evidence": "2/3 matched; missing parts"
+  },
+  {
+   "text": "React API URL as VITE_ build-time value with same-origin /api",
+   "passed": false,
+   "evidence": "1/2 matched; missing parts"
+  },
+  {
+   "text": "Multi-stage Dockerfile node:20 → nginx",
+   "passed": true,
+   "evidence": "Dockerfile: block match | Dockerfile: block match"
+  },
+  {
+   "text": "nginx SPA fallback + /api proxied to backend :8080",
+   "passed": false,
+   "evidence": "1/2 matched; missing parts"
+  },
+  {
+   "text": "Retention keeps 5 versions",
+   "passed": true,
+   "evidence": ".github/workflows/deploy.yml: # Keep only the 5 most recent image versions for this repo,"
+  },
+  {
+   "text": "setup-vm.sh installs exactly docker, nginx, certbot, ufw",
+   "passed": true,
+   "evidence": "deploy/setup-vm.sh: block match | deploy/setup-vm.sh: block match | deploy/setup-vm.sh: block match | deploy/setup-vm.sh: block match"
+  },
+  {
+   "text": "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+   "passed": false,
+   "evidence": "1/2 matched; missing parts"
+  },
+  {
+   "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed — please confirm'",
+   "passed": false,
+   "evidence": "0/2 matched; missing parts"
+  }
+ ],
+ "summary": {
+  "pass_rate": 0.444,
+  "passed": 4,
+  "failed": 5,
+  "total": 9
+ }
+}

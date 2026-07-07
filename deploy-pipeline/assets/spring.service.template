@@ -1,0 +1,20 @@
+# /etc/systemd/system/{{APP_NAME}}.service  (SSH/non-docker method)
+[Unit]
+Description={{APP_NAME}} Spring Boot service
+After=network.target
+
+[Service]
+User={{DEPLOY_USER}}
+EnvironmentFile={{DEPLOY_PATH}}/shared/.env
+Environment=SPRING_PROFILES_ACTIVE={{ENV_NAME}}
+ExecStart=/usr/bin/java -jar {{DEPLOY_PATH}}/current/app.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# enable: sudo systemctl daemon-reload && sudo systemctl enable --now {{APP_NAME}}
+# deploy user sudoers drop-in (/etc/sudoers.d/{{APP_NAME}}-deploy):
+#   {{DEPLOY_USER}} ALL=NOPASSWD: /usr/bin/systemctl restart {{APP_NAME}}

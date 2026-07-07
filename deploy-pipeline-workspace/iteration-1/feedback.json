@@ -1,0 +1,35 @@
+{
+  "reviews": [
+    {
+      "run_id": "eval-1-spring-gitlab-docker-db-with_skill-run-1",
+      "feedback": "1. brance และ port deploy ควรถามจาก user \n2.application-prod.yml  ถามจาก user \n3 - \"127.0.0.1:8080:8080\" port ถามจาก user\n4. volumes:\n\n5 test ดูว่ามีไหมก่อน test และ test แบบไหนดูตาม repo\n 6.     - ./dbdata:/var/lib/postgresql/data. mount แบบนี้",
+      "timestamp": "2026-07-07T21:47:54.378Z"
+    },
+    {
+      "run_id": "eval-1-spring-gitlab-docker-db-without_skill-run-1",
+      "feedback": "1. brance และ port deploy ควรถามจาก user \n2.application-prod.yml  ถามจาก user \n3 - \"127.0.0.1:8080:8080\" port ถามจาก user\n4. volumes:\n      - ./dbdata:/var/lib/postgresql/data. mount แบบนี้\n5. SPRING_PROFILES_ACTIVE: prod ถาม user\n\ntest ดูว่ามีไหมก่อน test และ test แบบไหนดูตาม repo",
+      "timestamp": "2026-07-07T21:47:54.378Z"
+    },
+    {
+      "run_id": "eval-2-react-github-auto-with_skill-run-1",
+      "feedback": "ควรถาม user ว่าจะเอาไหม user อาจทำเองรึใช้ kong แทน",
+      "timestamp": "2026-07-07T21:47:54.378Z"
+    },
+    {
+      "run_id": "eval-2-react-github-auto-without_skill-run-1",
+      "feedback": "healthcheck:\n      test: [\"CMD\", \"wget\", \"-qO-\", \"http://127.0.0.1/healthz\"\n\nถามว่าเอา check ไหม\n\nควรถาม user เหมือน case 1-4",
+      "timestamp": "2026-07-07T21:47:54.378Z"
+    },
+    {
+      "run_id": "eval-3-mirror-runner-no-ssh-with_skill-run-1",
+      "feedback": "ควรถาม user เหมือน case 1-4",
+      "timestamp": "2026-07-07T21:47:54.378Z"
+    },
+    {
+      "run_id": "eval-3-mirror-runner-no-ssh-without_skill-run-1",
+      "feedback": "ควรถาม user เหมือน case 1-4",
+      "timestamp": "2026-07-07T21:47:54.378Z"
+    }
+  ],
+  "status": "complete"
+}

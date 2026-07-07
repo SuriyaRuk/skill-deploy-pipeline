@@ -1,0 +1,18 @@
+{
+ "eval_id": 1,
+ "eval_name": "eval-1-spring-gitlab-docker-db",
+ "prompt": "ช่วย setup CI/CD deploy Spring Boot (Maven, Java 17, repo อยู่บน GitLab) ไป VM Ubuntu ip 203.0.113.10 ssh user deploy port 2222 ใช้วิธี Docker เอา DB postgres สร้างใหม่บน VM เลย มี migration Flyway อยู่แล้ว deploy path /opt/orderapi expose 127.0.0.1:8080 branch main แบบ manual approve มี unit test เก็บ image 3 version ไม่ต้องมี setup-vm.sh ยังไม่มี Dockerfile ในโปรเจกต์ และมีแค่ application.yml กับ application-dev.yml ให้ copy จาก application-dev.yml เป็น prod",
+ "assertions": [
+  "Pipeline has test+build+deploy stages and deploy gate is manual",
+  "Deploy job serialised with resource_group",
+  "SSH/SCP commands use custom port 2222",
+  "Multi-stage Dockerfile on Java/temurin 17",
+  "App bound to 127.0.0.1:8080; postgres has healthcheck, no published port",
+  "DB data uses bind mount ./dbdata (per user feedback)",
+  "Deploy script rolls back to last good version on failed health check",
+  "Retention keeps 3 versions",
+  "application-prod.yml uses env-var placeholders",
+  "Host key pinned via known_hosts; StrictHostKeyChecking=no never used",
+  "Checklist leads with a decision summary and flags unspecified values as 'assumed — please confirm'"
+ ]
+}

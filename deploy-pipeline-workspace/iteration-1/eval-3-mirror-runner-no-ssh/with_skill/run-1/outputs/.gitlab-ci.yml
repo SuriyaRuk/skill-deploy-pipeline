@@ -1,0 +1,52 @@
+# Runs on GitLab only (GitHub is a mirror, see .github/workflows/mirror.yml and mirror-setup.md).
+# Deploy branch: release (auto — deploys on every push/merge, no manual gate).
+# test -> build on GitLab's shared/hosted runners (docker executor).
+# deploy on the self-hosted runner installed ON the VM (tag: vm-prod, shell executor) —
+# this means the deploy job runs locally on the VM, so GitLab never needs inbound SSH
+# to reach it. See runner-setup.md for installing/registering that runner.
+
+stages: [test, build, deploy]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE
+  GIT_DEPTH: 5
+
+test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - mvn -B test
+  rules:
+    - if: $CI_COMMIT_BRANCH == "release"
+
+build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$IMAGE:$CI_COMMIT_SHA" -t "$IMAGE:latest" .
+    - docker push "$IMAGE:$CI_COMMIT_SHA"
+    - docker push "$IMAGE:latest"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "release"
+
+deploy:
+  stage: deploy
+  tags: [vm-prod]                       # only the self-hosted runner on the VM has this tag
+  resource_group: production            # serialise deploys, avoid overlapping releases
+  environment:
+    name: production
+    url: https://api.mycorp.co.th
+  script:
+    # runner already has the repo checked out locally (shell executor on the VM) —
+    # no scp/ssh needed at all.
+    - cp docker-compose.yml deploy/deploy.sh /opt/api/
+    - cd /opt/api && IMAGE_TAG=$CI_COMMIT_SHA bash deploy.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == "release"
+      when: on_success                  # auto-deploy, per the requirement (no manual gate)
+
+# CI/CD variables to set on GitLab (Settings -> CI/CD -> Variables), scope: protected + Protected branch "release":
+#   none required beyond GitLab's own built-in CI_REGISTRY_* — this pipeline needs no SSH secrets
+#   because the deploy job runs directly on the VM runner.

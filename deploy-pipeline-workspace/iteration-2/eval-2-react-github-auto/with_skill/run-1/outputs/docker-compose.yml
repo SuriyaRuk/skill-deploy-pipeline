@@ -1,0 +1,15 @@
+# Deployed to /opt/webapp on the VM. IMAGE_TAG is set by deploy/deploy.sh (commit SHA).
+# ASSUMED — please confirm: OWNER placeholder below and the 8081 host port (see checklist.md).
+services:
+  app:
+    image: ghcr.io/OWNER/webapp:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8081:80"   # loopback only - reached via the VM's nginx, never directly from the internet
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # No database service: the backend API (and any DB it needs) already runs on this VM
+  # at port 8080, out of scope of this frontend pipeline (separate repo/pipeline).

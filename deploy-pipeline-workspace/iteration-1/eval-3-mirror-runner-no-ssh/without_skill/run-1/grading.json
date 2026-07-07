@@ -1,0 +1,41 @@
+{
+ "run_id": "eval-3-mirror-runner-no-ssh-without_skill",
+ "expectations": [
+  {
+   "text": "Mirror configured GitHub (primary) → GitLab with CI running only on GitLab",
+   "passed": true,
+   "evidence": "checklist.md: # GitHub -> GitLab CI Mirror + No-SSH Self-Hosted Deploy — Setup Checklist | .gitlab-ci.yml: # GitLab CI pipeline for the mirrored Spring Boot \"api\" project."
+  },
+  {
+   "text": "Deploy runs on self-hosted runner via tags with NO ssh/scp anywhere in the pipeline",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: tags: | True"
+  },
+  {
+   "text": "Runner security guardrails documented (protected runner / no fork or untrusted jobs)",
+   "passed": true,
+   "evidence": "checklist.md: Protected branches) so only the mirrored/authorized pushes can move"
+  },
+  {
+   "text": "Compose binds exactly 127.0.0.1:9090:8080",
+   "passed": true,
+   "evidence": "checklist.md: Container \"api\"  <-- 127.0.0.1:9090:8080"
+  },
+  {
+   "text": "Auto deploy from release branch with a test stage (no manual gate)",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: # Runs on every branch / MR so broken code never reaches \"releas | .gitlab-ci.yml: #   the VM for CI/CD to work. Test/build/dockerize/deploy all ru"
+  },
+  {
+   "text": "Rollback to previous version supported; retention keeps 3",
+   "passed": true,
+   "evidence": "checklist.md: health check / auto-rollback. If not present yet, add | checklist.md: - \"3 versions\" = keep the last 3 deployed releases (image + release"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 6,
+  "failed": 0,
+  "total": 6
+ }
+}

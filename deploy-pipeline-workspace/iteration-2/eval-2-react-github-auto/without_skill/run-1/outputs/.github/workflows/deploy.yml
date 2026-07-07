@@ -1,0 +1,86 @@
+name: Build and Deploy (main)
+
+# No test/CI stage on purpose (per request) — build the image on every
+# push to main and deploy it straight to the VM.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute image name/tag
+        id: vars
+        run: |
+          echo "image_name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ steps.vars.outputs.image_name }}:${{ steps.vars.outputs.sha_short }}
+            ghcr.io/${{ steps.vars.outputs.image_name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deploy to VM over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_ACTOR: ${{ github.actor }}
+          IMAGE_NAME: ${{ steps.vars.outputs.image_name }}
+          SHA_SHORT: ${{ steps.vars.outputs.sha_short }}
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          port: 22
+          envs: GHCR_TOKEN,GHCR_ACTOR,IMAGE_NAME,SHA_SHORT
+          script: |
+            set -euo pipefail
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+
+            cd /opt/webapp
+
+            cat > .env <<EOF
+            IMAGE=ghcr.io/${IMAGE_NAME}
+            TAG=${SHA_SHORT}
+            EOF
+
+            docker compose pull
+            docker compose up -d --remove-orphans
+
+            # Keep only the 5 most recent image versions for this repo,
+            # remove anything older to save disk space on the VM.
+            docker images "ghcr.io/${IMAGE_NAME}" --format '{{.ID}} {{.CreatedAt}}' \
+              | sort -k2,3 -r \
+              | awk 'NR>5 {print $1}' \
+              | xargs -r docker rmi -f
+
+            docker image prune -f

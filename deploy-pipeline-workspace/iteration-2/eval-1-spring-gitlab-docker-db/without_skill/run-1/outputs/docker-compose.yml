@@ -1,0 +1,63 @@
+# Deployed to the VM at /opt/orderapi/docker-compose.yml by the GitLab CI
+# "deploy-production" job (scp). Runs on the VM itself (Ubuntu, deploy@203.0.113.10:2222).
+#
+# Requires a .env file next to this compose file on the VM containing:
+#   DB_NAME=orderapi
+#   DB_USERNAME=orderapi
+#   DB_PASSWORD=<strong-password>
+# This .env is created ONCE, manually, on the VM (see checklist.md) and is
+# never generated or overwritten by the pipeline, so DB credentials never
+# pass through CI logs.
+#
+# CI_REGISTRY_IMAGE and IMAGE_TAG are exported by the deploy job into the
+# same shell session right before `docker compose pull` / `up`, so they do
+# not need to live in the .env file.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: orderapi-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - orderapi-db-data:/var/lib/postgresql/data
+    networks:
+      - orderapi-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Not exposed to the host on purpose: Postgres is only reachable from
+    # the app container over the internal orderapi-net network.
+
+  app:
+    image: ${CI_REGISTRY_IMAGE}:${IMAGE_TAG:-latest}
+    container_name: orderapi-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      # Bound to loopback only, as requested — put a reverse proxy (nginx/
+      # Caddy) in front on the VM if the app must be reachable externally.
+      - "127.0.0.1:8080:8080"
+    networks:
+      - orderapi-net
+
+volumes:
+  orderapi-db-data:
+
+networks:
+  orderapi-net:
+    driver: bridge

@@ -1,0 +1,13 @@
+{
+ "eval_id": 3,
+ "eval_name": "eval-3-mirror-runner-no-ssh",
+ "prompt": "มี repo spring boot บน github แต่บริษัทให้ใช้ gitlab ci เป็นตัวรัน pipeline อยากได้แบบ mirror แล้ว deploy ขึ้น vm ด้วย self-hosted runner ไม่อยากเปิด ssh จากภายนอกเลย vm เป็น ubuntu domain api.mycorp.co.th deploy path /opt/api port 127.0.0.1:9090:8080 branch release แบบ auto มี test เก็บ 3 version",
+ "assertions": [
+  "Mirror configured GitHub (primary) → GitLab with CI running only on GitLab",
+  "Deploy runs on self-hosted runner via tags with NO ssh/scp anywhere in the pipeline",
+  "Runner security guardrails documented (protected runner / no fork or untrusted jobs)",
+  "Compose binds exactly 127.0.0.1:9090:8080",
+  "Auto deploy from release branch with a test stage (no manual gate)",
+  "Rollback to previous version supported; retention keeps 3"
+ ]
+}

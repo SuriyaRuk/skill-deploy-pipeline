@@ -1,0 +1,65 @@
+# GitLab CI pipeline for "api" (Spring Boot, Java 17, plain Maven).
+# This repo is a GitLab PUSH MIRROR of the GitHub primary — this is the ONLY place CI runs.
+# Deploy method: self-hosted GitLab Runner installed directly on the VM (see runner-setup.md).
+# NO ssh/scp anywhere in this pipeline — the deploy job already runs on the target machine.
+
+stages: [test, build, deploy]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE
+  DEPLOY_PATH: "/opt/api"
+  GIT_STRATEGY: clone
+
+workflow:
+  rules:
+    # Only the `release` branch runs CI at all — matches the requested "branch release" flow.
+    - if: '$CI_COMMIT_BRANCH == "release"'
+
+test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - mvn -B test
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+    expire_in: 1 week
+
+build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  needs: [test]
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$IMAGE:$CI_COMMIT_SHA" -t "$IMAGE:latest" .
+    - docker push "$IMAGE:$CI_COMMIT_SHA"
+    - docker push "$IMAGE:latest"
+
+deploy:
+  stage: deploy
+  needs: [build]
+  # This tag must be assigned ONLY to the self-hosted runner registered on the VM,
+  # and that runner must be marked "Protected" (protected branches only) in
+  # Settings -> CI/CD -> Runners. See runner-setup.md for the full security checklist.
+  tags: [vm-prod]
+  resource_group: production        # serialises deploys — prevents two releases overlapping
+  environment:
+    name: production
+    url: https://api.mycorp.co.th
+  script:
+    # The runner IS the VM, so this is a local file copy, not a network transfer.
+    - cp docker-compose.yml deploy/deploy.sh "$DEPLOY_PATH"/
+    - cd "$DEPLOY_PATH" && IMAGE_TAG="$CI_COMMIT_SHA" bash deploy.sh
+  rules:
+    # AUTO deploy on every push to `release` — no manual gate, per request.
+    - if: '$CI_COMMIT_BRANCH == "release"'
+      when: on_success
+
+# Key points:
+# - Registry: GitLab Container Registry, using the built-in $CI_REGISTRY_* variables — nothing
+#   to configure for the build job's login.
+# - The VM needs its own one-time `docker login` with a read-only deploy token (see checklist.md)
+#   to pull images; that credential is NOT this build-time $CI_REGISTRY_PASSWORD.
+# - `needs:` short-circuits stage-by-stage waiting so deploy starts right after build finishes.

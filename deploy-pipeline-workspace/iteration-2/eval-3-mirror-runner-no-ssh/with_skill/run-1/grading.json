@@ -1,0 +1,46 @@
+{
+ "run_id": "eval-3-mirror-runner-no-ssh-with_skill",
+ "expectations": [
+  {
+   "text": "Mirror GitHub (primary) → GitLab, CI only on GitLab",
+   "passed": true,
+   "evidence": "mirror-setup.md: block match | mirror-setup.md: block match"
+  },
+  {
+   "text": "Deploy on self-hosted runner via tags, NO ssh/scp in pipeline",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: block match | clean"
+  },
+  {
+   "text": "Runner security guardrails (protected runner / fork jobs)",
+   "passed": true,
+   "evidence": "runner-setup.md: block match"
+  },
+  {
+   "text": "Compose binds exactly 127.0.0.1:9090:8080",
+   "passed": true,
+   "evidence": "checklist.md: | Port binding | `127.0.0.1:9090:8080` (loopback only) | given |"
+  },
+  {
+   "text": "Auto deploy from release branch with test stage (no manual gate)",
+   "passed": true,
+   "evidence": ".gitlab-ci.yml: block match | .gitlab-ci.yml: block match | clean"
+  },
+  {
+   "text": "Rollback supported; retention keeps 3",
+   "passed": true,
+   "evidence": "checklist.md: block match | checklist.md: | Image retention | Keep 3 versions, prune the rest | gi"
+  },
+  {
+   "text": "Checklist leads with a decision summary and flags unspecified values as 'assumed — please confirm'",
+   "passed": true,
+   "evidence": "checklist.md: block match | checklist.md: block match"
+  }
+ ],
+ "summary": {
+  "pass_rate": 1.0,
+  "passed": 7,
+  "failed": 0,
+  "total": 7
+ }
+}

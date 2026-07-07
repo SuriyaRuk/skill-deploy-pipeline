@@ -1,0 +1,65 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false   # let a running deploy finish; queue the next
+
+env:
+  # NOTE: GHCR requires a lowercase path. If your org/user or repo name has
+  # uppercase letters, github.repository will not lowercase itself — replace
+  # this with a literal lowercase "OWNER/webapp" if the build push fails.
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  # No test stage — skipped per request. Add one back with `npm ci && npm test`
+  # in its own job (needs: [] ) and add `needs: [test]` to build if you change your mind.
+
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          build-args: |
+            VITE_API_URL=${{ vars.API_URL }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [build]
+    environment: production   # auto-deploy: no required reviewers attached here.
+                               # Add reviewers under Settings -> Environments if you
+                               # want a manual approval gate later.
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        run: |
+          scp -P ${{ vars.SSH_PORT }} docker-compose.yml deploy/deploy.sh \
+            ${{ vars.SSH_USER }}@${{ vars.VM_HOST }}:${{ vars.DEPLOY_PATH }}/
+          ssh -p ${{ vars.SSH_PORT }} ${{ vars.SSH_USER }}@${{ vars.VM_HOST }} \
+            "cd ${{ vars.DEPLOY_PATH }} && IMAGE_TAG=${{ github.sha }} bash deploy.sh"

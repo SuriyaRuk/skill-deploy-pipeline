@@ -1,0 +1,12 @@
+# Deployed to /opt/api on the VM. IMAGE_TAG is set by deploy.sh (commit SHA).
+# No database service — none was requested; add one under services: if the app needs it later.
+services:
+  app:
+    image: ${CI_REGISTRY_IMAGE}:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:9090:8080"   # loopback bind only — reachable exclusively through nginx
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

@@ -1,0 +1,12 @@
+# Deployed to /opt/webapp on the VM. IMAGE_TAG is set by deploy.sh (commit SHA).
+services:
+  app:
+    # Replace OWNER with your actual GitHub org/user, lowercase (GHCR requires lowercase).
+    image: ghcr.io/OWNER/webapp:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8081:80"   # loopback only — the VM's system nginx fronts it (deploy/nginx-webapp.conf)
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

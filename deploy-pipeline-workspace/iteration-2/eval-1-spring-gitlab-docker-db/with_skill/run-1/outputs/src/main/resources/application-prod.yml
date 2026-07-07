@@ -1,0 +1,29 @@
+# Copied from application-dev.yml and adapted for prod: hardcoded dev DB values replaced
+# with env-var placeholders resolved from .env on the VM (see .env.example / docker-compose.yml).
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate        # Flyway owns the schema in prod — never auto-update here
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+# management.endpoints.web.exposure.include: health
+# ^ ASSUMED not present — uncomment (and add spring-boot-starter-actuator to pom.xml) if you
+#   want deploy.sh to health-check /actuator/health instead of the app root. See checklist.md.
+
+logging:
+  level:
+    root: INFO
